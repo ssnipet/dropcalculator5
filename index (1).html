@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📦 Калькулятор дропшипинга — Авито</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #f2f4f7;
+    color: #1d2025;
+    padding: 24px 16px 48px;
+    display: flex;
+    justify-content: center;
+  }
+  .container { width: 100%; max-width: 640px; }
+  h1 { font-size: 22px; margin-bottom: 6px; }
+  .note {
+    background: #eef3ff; border: 1px solid #c9d8ff; color: #3a4a7a;
+    border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-bottom: 20px;
+  }
+  .card {
+    background: #fff; border-radius: 14px; padding: 18px 20px;
+    box-shadow: 0 1px 4px rgba(16,24,40,.08); margin-bottom: 20px;
+  }
+  .card h2 { font-size: 17px; margin-bottom: 14px; }
+  .card .hint { font-size: 13px; color: #6b7280; margin-bottom: 12px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #374151; }
+  .field input, .field select {
+    width: 100%; padding: 10px 12px; font-size: 15px;
+    border: 1px solid #d1d5db; border-radius: 10px; background: #fafafa;
+    transition: border-color .15s, background .15s;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: #4f7cf7; background: #fff; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  button {
+    padding: 11px 18px; font-size: 15px; font-weight: 600;
+    border: none; border-radius: 10px; cursor: pointer;
+    transition: transform .1s, filter .15s;
+  }
+  button:hover { filter: brightness(.96); }
+  button:active { transform: scale(.98); }
+  .btn-primary { background: #4f7cf7; color: #fff; }
+  .btn-ghost { background: #eef1f5; color: #374151; }
+  .btn-danger { background: #fdecec; color: #c0392b; }
+  .btn-warn { background: #fff0d6; color: #8a5a00; }
+  .edit-banner {
+    display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: #fff7e0; border: 1px solid #f2d98c; color: #7a5c12;
+    border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 14px;
+  }
+  .edit-banner button { padding: 6px 12px; font-size: 13px; }
+  .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .summary .stat {
+    background: #f8f9fb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 14px;
+  }
+  .summary .stat .v { font-size: 20px; font-weight: 700; margin-top: 4px; }
+  .summary .stat .v.pos { color: #1e8e3e; }
+  .summary .stat .v.neg { color: #c0392b; }
+
+  /* продажи в столбик */
+  .sale-row {
+    border: 1px solid #dfe3ea; border-radius: 12px; padding: 12px 14px;
+    margin-bottom: 12px; background: #fafbfd;
+  }
+  .sale-row.is-return { background: #fff6f5; border-color: #f3cfc9; }
+  .sale-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .sale-head .sale-num { font-weight: 700; font-size: 13px; color: #6b7280; flex: 1; }
+  .sale-head select { padding: 6px 8px; font-size: 13px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; }
+  .sale-head .sale-del { padding: 4px 10px; font-size: 13px; background: #fdecec; color: #c0392b; border-radius: 8px; }
+  .ret-fields { border-top: 1px dashed #e2b7ae; margin-top: 4px; padding-top: 10px; }
+  .day-preview {
+    margin-top: 10px; font-size: 14px; color: #374151;
+    background: #f4f7ff; border: 1px solid #d8e2fb; border-radius: 10px; padding: 10px 12px;
+  }
+  .day-preview b { font-size: 15px; }
+  .day-preview .pv-row { display: flex; justify-content: space-between; padding: 2px 0; }
+  .pv-pos { color: #1e8e3e; } .pv-neg { color: #c0392b; }
+
+  .day-card {
+    border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 14px;
+    margin-bottom: 10px; background: #fcfcfd;
+  }
+  .day-card .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .day-card .date { font-weight: 700; font-size: 15px; }
+  .day-card .profit { font-weight: 700; }
+  .day-card .profit.pos { color: #1e8e3e; }
+  .day-card .profit.neg { color: #c0392b; }
+  .day-card .rows { margin-top: 8px; font-size: 14px; color: #374151; }
+  .day-card .rows div { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed #eceef1; }
+  .day-card .rows div:last-child { border-bottom: none; }
+  .sale-line { font-size: 14px; padding: 5px 0; border-bottom: 1px dashed #eceef1; }
+  .sale-line:last-child { border-bottom: none; }
+  .sale-line .st { display: inline-block; border-radius: 6px; padding: 1px 8px; font-size: 12px; margin-right: 6px; }
+  .st.sold { background: #e6f6ea; color: #1e8e3e; }
+  .st.return { background: #fdeaea; color: #c0392b; }
+  .sale-line .muted { color: #8a909b; font-size: 12px; }
+  .day-card .actions { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .day-card .actions button { padding: 6px 12px; font-size: 13px; }
+  .empty { color: #9aa1ac; font-size: 14px; text-align: center; padding: 14px 0; }
+  .ret-pick {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: #f8f9fb; border: 1px solid #e5e7eb; border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px; font-size: 14px;
+  }
+  .ret-pick small { display: block; color: #8a909b; font-size: 12px; }
+  .ret-pick button { padding: 6px 12px; font-size: 13px; white-space: nowrap; }
+  .ok-msg { font-size: 13px; color: #1e8e3e; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📦 Калькулятор дропшипинга — Авито</h1>
+  <div class="note">Данные сохраняются в браузере автоматически. Продажи указываются списком: у каждой можно выбрать «Продано» или «Возврат». Возврат можно поставить и к прошлому дню — день обновится, а не создастся заново.</div>
+
+  <div class="card">
+    <h2>🔧 Быстрый шаблон</h2>
+    <div class="field"><label for="itemName">Название вещи</label><input id="itemName" placeholder="Например: Чехол для iPhone 15"></div>
+    <div class="field"><label for="supplierName">Название дроп-поставщика</label><input id="supplierName" placeholder="Название поставщика"></div>
+    <div class="field"><label for="supplierCity">Город отправки поставщика</label><input id="supplierCity" placeholder="Например: Москва"></div>
+    <div class="hint">Эти поля подставятся в новую продажу по кнопке «Добавить продажу». Если за день продаёте вещи от разных поставщиков — просто поменяйте значения перед добавлением следующей.</div>
+  </div>
+
+  <div class="card">
+    <h2>🗓 Данные за день</h2>
+    <div class="edit-banner" id="editBanner">
+      <span id="editBannerText"></span>
+      <button class="btn-ghost" onclick="cancelEdit()">Отменить</button>
+    </div>
+    <div class="field"><label for="fDate">Дата</label><input type="date" id="fDate"></div>
+    <div class="field"><label for="fAvito">Траты на Авито за день, ₽</label><input type="number" step="0.01" min="0" id="fAvito" placeholder="0"></div>
+
+    <h3 style="font-size:15px;margin:4px 0 10px">Продажи этого дня</h3>
+    <div id="salesList"></div>
+    <button class="btn-ghost" onclick="addSaleRow()" style="width:100%">➕ Добавить продажу</button>
+
+    <div class="day-preview" id="dayPreview"></div>
+
+    <div class="btn-row">
+      <button class="btn-primary" id="addBtn" onclick="addOrUpdateDay()">➕ Добавить день</button>
+      <button class="btn-ghost" onclick="clearFields()">Очистить поля</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>↩️ Возврат к прошлому дню</h2>
+    <div class="hint">Куртка доехала, а покупатель передумал? Укажите дату, когда вы её продали, и выберите продажу — она станет возвратом, а тот день пересчитается.</div>
+    <div class="field"><label for="rDate">Дата продажи</label><input type="date" id="rDate" onchange="renderReturnPicker()"></div>
+    <div id="returnPicker"><div class="empty">Выберите дату — покажу продажи этого дня.</div></div>
+    <div class="ok-msg" id="retMsg" style="display:none"></div>
+  </div>
+
+  <div class="card">
+    <h2>📊 Итоги по всем записям</h2>
+    <div class="hint">Чистая прибыль = выручка − себестоимость − суммы возвратов покупателям − траты на Авито + возвраты себестоимости от поставщика. ROI = чистая прибыль ÷ (траты на Авито + себестоимость) × 100%.</div>
+    <div class="summary" id="summary"></div>
+  </div>
+
+  <div class="card">
+    <h2>🕐 История</h2>
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn-ghost" onclick="exportExcel()">📥 Выгрузить в Excel</button>
+      <button class="btn-danger" onclick="deleteAll()">🗑 Удалить все записи</button>
+    </div>
+    <div id="history"></div>
+  </div>
+</div>
+
+<script>
+const LS_KEY = 'dropship_days_v2';
+const LS_OLD = 'dropship_days_v1';
+let days = [];
+let editingId = null;
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function numVal(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function save() { localStorage.setItem(LS_KEY, JSON.stringify(days)); }
+function fmt(n) { return (Math.round(n * 100) / 100).toLocaleString('ru-RU', {maximumFractionDigits: 2}); }
+
+// загрузка сохранённых данных при старте страницы
+(function load() {
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch(e) {}
+  if (Array.isArray(stored)) days = stored;
+})();
+
+// одноразовый перенос старого формата
+(function migrate() {
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(LS_OLD) || 'null'); } catch(e) {}
+  if (Array.isArray(old) && old.length && !localStorage.getItem(LS_KEY)) {
+    days = old.map(d => {
+      const sales = [];
+      const cnt = Math.max(1, parseInt(d.sold) || 1);
+      if ((d.revenue || 0) > 0 || (d.cost || 0) > 0) {
+        for (let i = 0; i < cnt; i++) {
+          sales.push({ status: 'sold', item: d.item || '', supplier: d.supplier || '', city: d.city || '',
+            price: (d.revenue || 0) / cnt, cost: (d.cost || 0) / cnt });
+        }
+      }
+      if ((d.returns || 0) > 0) {
+        for (let i = 0; i < d.returns; i++) {
+          sales.push({ status: 'return', item: d.item || '', supplier: d.supplier || '', city: d.city || '',
+            price: (d.refundSum || 0) / d.returns, cost: 0,
+            refundSum: (d.refundSum || 0) / d.returns, refundCost: (d.refundCost || 0) / d.returns });
+        }
+      }
+      return { id: d.id || (Date.now() + '_' + Math.random().toString(36).slice(2,7)),
+               date: d.date, avito: d.avito || 0, sales: sales };
+    });
+    days.sort((a,b) => a.date < b.date ? -1 : 1);
+    save();
+  }
+})();
+
+function dayProfit(d) {
+  let p = -(d.avito || 0);
+  (d.sales || []).forEach(s => {
+    if (s.status === 'sold') p += (s.price || 0) - (s.cost || 0);
+    else p += (s.refundCost || 0) - (s.refundSum || 0);
+  });
+  return p;
+}
+function dayRevenue(d)  { return (d.sales || []).filter(s => s.status === 'sold').reduce((s,x) => s + (x.price || 0), 0); }
+function dayCost(d)     { return (d.sales || []).filter(s => s.status === 'sold').reduce((s,x) => s + (x.cost || 0), 0); }
+function dayRefundSum(d){ return (d.sales || []).filter(s => s.status === 'return').reduce((s,x) => s + (x.refundSum || 0), 0); }
+function dayRefundCost(d){return (d.sales || []).filter(s => s.status === 'return').reduce((s,x) => s + (x.refundCost || 0), 0); }
+function dayRetCount(d) { return (d.sales || []).filter(s => s.status === 'return').length; }
+
+/* ---------- форма: продажи в столбик ---------- */
+
+function templateFill() {
+  return {
+    item: document.getElementById('itemName').value.trim(),
+    supplier: document.getElementById('supplierName').value.trim(),
+    city: document.getElementById('supplierCity').value.trim()
+  };
+}
+
+function addSaleRow(data) {
+  data = data || {};
+  if (data.item === undefined) { const t = templateFill(); data.item = t.item; data.supplier = t.supplier; data.city = t.city; }
+  const wrap = document.getElementById('salesList');
+  const row = document.createElement('div');
+  const st = data.status === 'return' ? 'return' : 'sold';
+  row.className = 'sale-row' + (st === 'return' ? ' is-return' : '');
+  row.innerHTML =
+    '<div class="sale-head">' +
+      '<span class="sale-num"></span>' +
+      '<select class="s-status" onchange="onStatusChange(this)">' +
+        '<option value="sold"' + (st === 'sold' ? ' selected' : '') + '>✅ Продано</option>' +
+        '<option value="return"' + (st === 'return' ? ' selected' : '') + '>↩️ Возврат</option>' +
+      '</select>' +
+      '<button type="button" class="sale-del" onclick="removeSaleRow(this)">✕</button>' +
+    '</div>' +
+    '<div class="field"><label>Вещь</label><input class="s-item" placeholder="Название вещи" value="' + esc(data.item || '') + '"></div>' +
+    '<div class="field"><label>Поставщик</label><input class="s-supplier" placeholder="Поставщик" value="' + esc(data.supplier || '') + '"></div>' +
+    '<div class="field"><label>Город отправки</label><input class="s-city" placeholder="Город" value="' + esc(data.city || '') + '"></div>' +
+    '<div class="field"><label>' + (st === 'return' ? 'Сумма возврата, ₽' : 'Цена продажи, ₽') + '</label>' +
+      '<input type="number" step="0.01" min="0" class="s-price" placeholder="0" value="' + (data.price ?? '') + '" onchange="updateDayPreview()"></div>' +
+    '<div class="field"><label>Себестоимость, ₽</label>' +
+      '<input type="number" step="0.01" min="0" class="s-cost" placeholder="0" value="' + (data.cost ?? '') + '" onchange="updateDayPreview()"></div>' +
+    '<div class="ret-fields" style="display:' + (st === 'return' ? 'block' : 'none') + '">' +
+      '<div class="field"><label>Вернул покупателю, ₽</label>' +
+        '<input type="number" step="0.01" min="0" class="s-refundSum" placeholder="0" value="' + (data.refundSum ?? '') + '" onchange="updateDayPreview()"></div>' +
+      '<div class="field"><label>Возврат себестоимости от поставщика, ₽</label>' +
+        '<input type="number" step="0.01" min="0" class="s-refundCost" placeholder="0" value="' + (data.refundCost ?? '') + '" onchange="updateDayPreview()"></div>' +
+    '</div>';
+  wrap.appendChild(row);
+  renumberSales();
+  updateDayPreview();
+}
+
+function renumberSales() {
+  document.querySelectorAll('#salesList .sale-row').forEach((r, i) => {
+    r.querySelector('.sale-num').textContent = 'Продажа ' + (i + 1);
+  });
+}
+
+function removeSaleRow(btn) {
+  btn.closest('.sale-row').remove();
+  renumberSales();
+  updateDayPreview();
+  if (!document.querySelectorAll('#salesList .sale-row').length) addSaleRow();
+}
+
+function onStatusChange(sel) {
+  const row = sel.closest('.sale-row');
+  const isRet = sel.value === 'return';
+  row.classList.toggle('is-return', isRet);
+  const rf = row.querySelector('.ret-fields');
+  rf.style.display = isRet ? 'block' : 'none';
+  // подпись поля «цена»
+  row.querySelectorAll('.field label')[3].textContent = isRet ? 'Сумма возврата, ₽' : 'Цена продажи, ₽';
+  if (isRet) {
+    const rs = row.querySelector('.s-refundSum'), rc = row.querySelector('.s-refundCost');
+    const price = parseFloat(row.querySelector('.s-price').value) || 0;
+    const cost = parseFloat(row.querySelector('.s-cost').value) || 0;
+    if (rs.value === '') rs.value = price;
+    if (rc.value === '') rc.value = cost;
+  }
+  updateDayPreview();
+}
+
+function collectSales() {
+  const rows = document.querySelectorAll('#salesList .sale-row');
+  const arr = [];
+  rows.forEach(r => {
+    const st = r.querySelector('.s-status').value;
+    const s = {
+      status: st,
+      item: r.querySelector('.s-item').value.trim(),
+      supplier: r.querySelector('.s-supplier').value.trim(),
+      city: r.querySelector('.s-city').value.trim(),
+      price: parseFloat(r.querySelector('.s-price').value) || 0,
+      cost: parseFloat(r.querySelector('.s-cost').value) || 0
+    };
+    if (st === 'return') {
+      s.refundSum = parseFloat(r.querySelector('.s-refundSum').value) || 0;
+      s.refundCost = parseFloat(r.querySelector('.s-refundCost').value) || 0;
+    }
+    arr.push(s);
+  });
+  return arr;
+}
+
+function updateDayPreview() {
+  const box = document.getElementById('dayPreview');
+  const sales = collectSales();
+  let revenue = 0, cost = 0, refundSum = 0, refundCost = 0, soldN = 0, retN = 0;
+  sales.forEach(s => {
+    if (s.status === 'sold') { revenue += s.price; cost += s.cost; soldN++; }
+    else { refundSum += s.refundSum; refundCost += s.refundCost; retN++; }
+  });
+  const avito = numVal('fAvito');
+  const profit = revenue - cost - refundSum + refundCost - avito;
+  const cls = profit > 0 ? 'pv-pos' : (profit < 0 ? 'pv-neg' : '');
+  box.innerHTML =
+    '<div class="pv-row"><span>Продано</span><span>' + soldN + ' шт. — выручка ' + fmt(revenue) + ' ₽</span></div>' +
+    '<div class="pv-row"><span>Себестоимость проданного</span><span>' + fmt(cost) + ' ₽</span></div>' +
+    '<div class="pv-row"><span>Возвраты</span><span>' + retN + ' шт. — ' + fmt(refundSum) + ' ₽ (от поставщика ' + fmt(refundCost) + ' ₽)</span></div>' +
+    '<div class="pv-row"><span>Траты на Авито</span><span>' + fmt(avito) + ' ₽</span></div>' +
+    '<div class="pv-row"><span><b>Прибыль за день</b></span><span class="' + cls + '"><b>' + (profit > 0 ? '+' : '') + fmt(profit) + ' ₽</b></span></div>';
+}
+
+/* ---------- добавление / изменение дня ---------- */
+
+function addOrUpdateDay() {
+  const date = document.getElementById('fDate').value;
+  if (!date) { alert('Укажите дату'); return; }
+  const sales = collectSales();
+  if (!sales.length) { alert('Добавьте хотя бы одну продажу'); return; }
+  const rec = {
+    id: editingId || (Date.now() + '_' + Math.random().toString(36).slice(2,7)),
+    date: date,
+    avito: numVal('fAvito'),
+    sales: sales
+  };
+  if (editingId) {
+    const i = days.findIndex(d => d.id === editingId);
+    if (i >= 0) days[i] = rec; else days.push(rec);
+    editingId = null;
+    document.getElementById('editBanner').style.display = 'none';
+    document.getElementById('addBtn').textContent = '➕ Добавить день';
+  } else {
+    days.push(rec);
+  }
+  days.sort((a,b) => a.date < b.date ? -1 : 1);
+  save();
+  clearFields();
+  render();
+}
+
+function cancelEdit() {
+  editingId = null;
+  document.getElementById('editBanner').style.display = 'none';
+  document.getElementById('addBtn').textContent = '➕ Добавить день';
+  clearFields();
+}
+
+function clearFields() {
+  ['fDate','fAvito','itemName','supplierName','supplierCity'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('salesList').innerHTML = '';
+  document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+  addSaleRow();
+  renderReturnPicker();
+}
+
+function startEdit(id) {
+  const d = days.find(x => x.id === id);
+  if (!d) return;
+  editingId = id;
+  document.getElementById('fDate').value = d.date;
+  document.getElementById('fAvito').value = d.avito || '';
+  document.getElementById('salesList').innerHTML = '';
+  (d.sales || []).forEach(s => addSaleRow(s));
+  document.getElementById('editBannerText').textContent = '✏️ Режим изменения: ' + d.date + '. День будет обновлён, а не добавлен заново.';
+  document.getElementById('editBanner').style.display = 'flex';
+  document.getElementById('addBtn').textContent = '💾 Сохранить изменения';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function deleteDay(id) {
+  if (!confirm('Удалить эту запись?')) return;
+  days = days.filter(d => d.id !== id);
+  if (editingId === id) cancelEdit();
+  save(); render();
+}
+
+function deleteAll() {
+  if (!confirm('Удалить ВСЕ записи? Это действие нельзя отменить.')) return;
+  days = []; editingId = null;
+  document.getElementById('editBanner').style.display = 'none';
+  document.getElementById('addBtn').textContent = '➕ Добавить день';
+  save(); render();
+}
+
+/* ---------- возврат к прошлому дню ---------- */
+
+function renderReturnPicker() {
+  const box = document.getElementById('returnPicker');
+  const msg = document.getElementById('retMsg');
+  msg.style.display = 'none';
+  const date = document.getElementById('rDate').value;
+  if (!date) { box.innerHTML = '<div class="empty">Выберите дату — покажу продажи этого дня.</div>'; return; }
+  const d = days.find(x => x.date === date);
+  if (!d || !(d.sales || []).length) {
+    box.innerHTML = '<div class="empty">В этот день продаж не было (или день ещё не занесён).</div>';
+    return;
+  }
+  box.innerHTML = d.sales.map((s, i) => {
+    if (s.status === 'return') {
+      return '<div class="ret-pick"><div>' + esc(s.item || 'Без названия') +
+        '<small>↩️ уже возврат: вернули ' + fmt(s.refundSum || 0) + ' ₽</small></div>' +
+        '<span style="color:#c0392b;font-size:13px;font-weight:600">возврат учтён</span></div>';
+    }
+    return '<div class="ret-pick"><div>' + esc(s.item || 'Без названия') +
+      '<small>' + esc(s.supplier || '') + (s.supplier && s.city ? ' · ' : '') + esc(s.city || '') + '</small></div>' +
+      '<button class="btn-warn" onclick="markReturn(\'' + d.id + '\',' + i + ')">↩️ Отметить возврат (' + fmt(s.price || 0) + ' ₽)</button></div>';
+  }).join('');
+}
+
+function markReturn(id, idx) {
+  const d = days.find(x => x.id === id);
+  if (!d) return;
+  const s = d.sales[idx];
+  if (!s) return;
+  if (!confirm('Отметить возврат: «' + (s.item || 'без названия') + '» за ' + fmt(s.price || 0) + ' ₽?\n\nДень ' + d.date + ' пересчитается. Суммы возврата потом можно поправить кнопкой «Изменить».')) return;
+  s.status = 'return';
+  s.refundSum = (s.refundSum !== undefined && s.refundSum !== null && s.refundSum !== '') ? s.refundSum : (s.price || 0);
+  s.refundCost = (s.refundCost !== undefined && s.refundCost !== null && s.refundCost !== '') ? s.refundCost : (s.cost || 0);
+  save();
+  const msg = document.getElementById('retMsg');
+  msg.textContent = '✅ Возврат учтён в дне ' + d.date + '. День пересчитан.';
+  msg.style.display = 'block';
+  render();
+}
+
+/* ---------- выгрузка ---------- */
+
+function exportExcel() {
+  if (!days.length) { alert('Пока нет записей для выгрузки'); return; }
+  const head = ['Дата','Вещь','Поставщик','Город','Статус','Цена / сумма возврата, ₽','Себестоимость, ₽','Возврат себестоимости, ₽','Траты на Авито за день, ₽','Прибыль дня, ₽'];
+  const rows = [];
+  [...days].reverse().forEach(d => {
+    (d.sales || []).forEach(s => {
+      rows.push([
+        d.date, s.item || '', s.supplier || '', s.city || '',
+        s.status === 'sold' ? 'Продано' : 'Возврат',
+        s.status === 'sold' ? (s.price || 0) : (s.refundSum || 0),
+        s.status === 'sold' ? (s.cost || 0) : (s.cost || 0),
+        s.status === 'return' ? (s.refundCost || 0) : 0,
+        d.avito || 0,
+        dayProfit(d)
+      ]);
+    });
+    if (!(d.sales || []).length) rows.push([d.date, '', '', '', '', 0, 0, 0, d.avito || 0, dayProfit(d)]);
+  });
+  const csv = [head, ...rows].map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(';')).join('\n');
+  const blob = new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'дропшипинг_история.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ---------- итоги и история ---------- */
+
+function renderSummary() {
+  const box = document.getElementById('summary');
+  if (!days.length) { box.innerHTML = '<div class="empty" style="grid-column:1/-1">Пока нет записей — добавьте первый день.</div>'; return; }
+  let revenue = 0, cost = 0, refundSum = 0, refundCost = 0, avito = 0, sold = 0, ret = 0;
+  days.forEach(d => {
+    revenue += dayRevenue(d); cost += dayCost(d);
+    refundSum += dayRefundSum(d); refundCost += dayRefundCost(d);
+    avito += d.avito || 0;
+    sold += (d.sales || []).filter(s => s.status === 'sold').length;
+    ret += dayRetCount(d);
+  });
+  const profit = revenue - cost - refundSum + refundCost - avito;
+  const invest = avito + cost;
+  const roi = invest > 0 ? (profit / invest * 100) : null;
+  const cls = v => v > 0 ? 'pos' : (v < 0 ? 'neg' : '');
+  box.innerHTML =
+    '<div class="stat"><div>Выручка</div><div class="v">' + fmt(revenue) + ' ₽</div></div>' +
+    '<div class="stat"><div>Чистая прибыль</div><div class="v ' + cls(profit) + '">' + fmt(profit) + ' ₽</div></div>' +
+    '<div class="stat"><div>Продано / возвраты</div><div class="v">' + sold + ' / ' + ret + '</div></div>' +
+    '<div class="stat"><div>ROI</div><div class="v ' + cls(profit) + '">' + (roi === null ? '—' : fmt(roi) + '%') + '</div></div>';
+}
+
+function renderHistory() {
+  const box = document.getElementById('history');
+  if (!days.length) { box.innerHTML = '<div class="empty">История пуста. Добавьте первый день выше.</div>'; return; }
+  box.innerHTML = [...days].reverse().map(d => {
+    const p = dayProfit(d);
+    const lines = (d.sales || []).map(s => {
+      if (s.status === 'sold') {
+        return '<div class="sale-line"><span class="st sold">Продано</span>' + esc(s.item || 'Без названия') +
+          ' <span class="muted">— ' + esc([s.supplier, s.city].filter(Boolean).join(' · ')) + '</span>' +
+          '<div class="muted">' + fmt(s.price || 0) + ' ₽ − себестоимость ' + fmt(s.cost || 0) + ' ₽</div></div>';
+      }
+      return '<div class="sale-line"><span class="st return">Возврат</span>' + esc(s.item || 'Без названия') +
+        ' <span class="muted">— ' + esc([s.supplier, s.city].filter(Boolean).join(' · ')) + '</span>' +
+        '<div class="muted">вернул покупателю ' + fmt(s.refundSum || 0) + ' ₽, от поставщика ' + fmt(s.refundCost || 0) + ' ₽</div></div>';
+    }).join('');
+    return '<div class="day-card">' +
+      '<div class="head"><span class="date">' + d.date + '</span>' +
+      '<span class="profit ' + (p > 0 ? 'pos' : (p < 0 ? 'neg' : '')) + '">' + (p > 0 ? '+' : '') + fmt(p) + ' ₽</span></div>' +
+      '<div class="rows"><div><span>Траты на Авито</span><span>' + fmt(d.avito || 0) + ' ₽</span></div></div>' +
+      (lines ? '<div style="margin-top:8px">' + lines + '</div>' : '') +
+      '<div class="actions">' +
+        '<button class="btn-ghost" onclick="startEdit(\'' + d.id + '\')">✏️ Изменить</button>' +
+        '<button class="btn-warn" onclick="goReturnTo(\'' + d.id + '\')">↩️ Возврат</button>' +
+        '<button class="btn-danger" onclick="deleteDay(\'' + d.id + '\')">🗑 Удалить</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function goReturnTo(id) {
+  const d = days.find(x => x.id === id);
+  if (!d) return;
+  document.getElementById('rDate').value = d.date;
+  renderReturnPicker();
+  const card = document.getElementById('rDate').closest('.card');
+  card.scrollIntoView({behavior: 'smooth'});
+}
+
+function render() { renderSummary(); renderHistory(); renderReturnPicker(); }
+
+// старт
+document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+document.getElementById('rDate').value = new Date().toISOString().slice(0,10);
+addSaleRow();
+render();
+</script>
+</body>
+</html>
